@@ -17,8 +17,7 @@ MENU_PRINCIPAL = f"""
 {CYAN}|{RESET}  {GREEN}[1]{RESET}  Relatórios                                                            {CYAN}|{RESET}
 {CYAN}|{RESET}  {GREEN}[2]{RESET}  Cadastrar novo registro                                               {CYAN}|{RESET}
 {CYAN}|{RESET}  {GREEN}[3]{RESET}  Atualizar registro                                                    {CYAN}|{RESET}
-{CYAN}|{RESET}  {GREEN}[4]{RESET}  Desativar cadastro / finalizar locação                               {CYAN}|{RESET}
-{CYAN}|{RESET}  {GREEN}[5]{RESET}  Excluir registro permanentemente                                      {CYAN}|{RESET}
+{CYAN}|{RESET}  {GREEN}[4]{RESET}  Remover documentos permanentemente                                    {CYAN}|{RESET}
 {CYAN}|{RESET}  {RED}[0]{RESET}  Sair do sistema                                                       {CYAN}|{RESET}
 {CYAN}+==============================================================================+{RESET}
 """
@@ -45,9 +44,6 @@ MENU_ENTIDADES = f"""
 {CYAN}|{RESET}  {YELLOW}[0]{RESET}  Voltar ao menu principal                                               {CYAN}|{RESET}
 {CYAN}+==============================================================================+{RESET}
 """
-
-QUERY_COUNT = 'select count(1) as total_{tabela} from {tabela}'
-
 
 def solicitar_opcao(prompt: str, opcoes_validas: tuple) -> str:
     """Solicita uma opção até o usuário digitar uma das opções permitidas."""
