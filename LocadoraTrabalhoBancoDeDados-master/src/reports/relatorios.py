@@ -1,68 +1,108 @@
-from pathlib import Path
+from conexion.mongo_queries import MongoQueries
 
-from conexion.oracle_queries import OracleQueries
 
 class Relatorio:
     def __init__(self):
-        sql_dir = Path(__file__).resolve().parent.parent / "sql"
+        self.mongo = MongoQueries()
 
-        # Abre o arquivo com a consulta e associa a um atributo da classe
-        with (sql_dir / "relatorio_carros.sql").open(encoding="utf-8") as f:
-            self.query_relatorio_carros = f.read()
-
-        # Abre o arquivo com a consulta e associa a um atributo da classe
-        with (sql_dir / "relatorio_clientes.sql").open(encoding="utf-8") as f:
-            self.query_relatorio_clientes = f.read()
-
-        # Abre o arquivo com a consulta e associa a um atributo da classe
-        with (sql_dir / "relatorio_locacao_por_carro.sql").open(encoding="utf-8") as f:
-            self.query_relatorio_locacao_por_carro = f.read()
-
-        # Abre o arquivo com a consulta e associa a um atributo da classe
-        with (sql_dir / "relatorio_geral.sql").open(encoding="utf-8") as f:
-            self.query_relatorio_geral = f.read()
-
-
-    def _exibir_relatorio(self, titulo: str, dados):
-        """Padroniza a apresentação dos relatórios no terminal."""
-        largura = 68
-        borda = "=" * largura
-
-        print(f"\n{borda}")
-        print(titulo.center(largura))
-        print(borda)
-        print(dados.to_string(index=False))
-        print(borda)
+    def _exibir(self, titulo: str, documentos):
+        print(f"\n{'=' * 68}")
+        print(titulo.center(68))
+        print("=" * 68)
+        if not documentos:
+            print("Nenhum registro encontrado.")
+        else:
+            colunas = list(documentos[0])
+            larguras = {
+                coluna: max(
+                    len(coluna),
+                    *(len(str(documento.get(coluna, ""))) for documento in documentos),
+                )
+                for coluna in colunas
+            }
+            print(" | ".join(coluna.ljust(larguras[coluna]) for coluna in colunas))
+            print("-+-".join("-" * larguras[coluna] for coluna in colunas))
+            for documento in documentos:
+                print(" | ".join(
+                    str(documento.get(coluna, "")).ljust(larguras[coluna])
+                    for coluna in colunas
+                ))
+        print("=" * 68)
         input("\nPressione Enter para voltar ao menu de relatórios...")
 
     def get_relatorio_carros(self):
-        # Cria uma nova conexão com o banco que permite alteração
-        oracle = OracleQueries()
-        oracle.connect()
-        # Recupera os dados transformando em um DataFrame
-        dados = oracle.sqlToDataFrame(self.query_relatorio_carros)
-        self._exibir_relatorio("RELATÓRIO DE CARROS", dados)
-
-    def get_relatorio_locacao_por_carro(self):
-        # Cria uma nova conexão com o banco que permite alteração
-        oracle = OracleQueries()
-        oracle.connect()
-        # Recupera os dados transformando em um DataFrame
-        dados = oracle.sqlToDataFrame(self.query_relatorio_locacao_por_carro)
-        self._exibir_relatorio("RELATÓRIO DE LOCAÇÕES POR CARRO", dados)
+        self.mongo.connect()
+        documentos = list(self.mongo.db["carros"].find(
+            {}, {"_id": 0}).sort("placa", 1))
+        self.mongo.close()
+        self._exibir("RELATÓRIO DE CARROS", documentos)
 
     def get_relatorio_clientes(self):
-        # Cria uma nova conexão com o banco que permite alteração
-        oracle = OracleQueries()
-        oracle.connect()
-        # Recupera os dados transformando em um DataFrame
-        dados = oracle.sqlToDataFrame(self.query_relatorio_clientes)
-        self._exibir_relatorio("RELATÓRIO DE CLIENTES", dados)
+        self.mongo.connect()
+        documentos = list(self.mongo.db["clientes"].find(
+            {}, {"_id": 0}).sort("nome", 1))
+        self.mongo.close()
+        self._exibir("RELATÓRIO DE CLIENTES", documentos)
+
+    def get_relatorio_locacao_por_carro(self):
+        self.mongo.connect()
+        pipeline = [
+            {"$group": {
+                "_id": "$placa",
+                "quantidade_locacoes": {"$sum": 1},
+                "valor_total_locado": {"$sum": "$valor_total"},
+            }},
+            {"$lookup": {
+                "from": "carros",
+                "localField": "_id",
+                "foreignField": "placa",
+                "as": "carro",
+            }},
+            {"$unwind": "$carro"},
+            {"$project": {
+                "_id": 0,
+                "placa": "$_id",
+                "modelo": "$carro.modelo",
+                "quantidade_locacoes": 1,
+                "valor_total_locado": 1,
+            }},
+            {"$sort": {"quantidade_locacoes": -1}},
+        ]
+        documentos = list(self.mongo.db["locacao"].aggregate(pipeline))
+        self.mongo.close()
+        self._exibir("LOCAÇÕES POR CARRO - AGRUPAMENTO", documentos)
 
     def get_relatorio_geral(self):
-        # Cria uma nova conexão com o banco que permite alteração
-        oracle = OracleQueries()
-        oracle.connect()
-        # Recupera os dados transformando em um DataFrame
-        dados = oracle.sqlToDataFrame(self.query_relatorio_geral)
-        self._exibir_relatorio("RELATÓRIO GERAL", dados)
+        self.mongo.connect()
+        pipeline = [
+            {"$lookup": {
+                "from": "clientes",
+                "localField": "cpf",
+                "foreignField": "cpf",
+                "as": "cliente",
+            }},
+            {"$unwind": "$cliente"},
+            {"$lookup": {
+                "from": "carros",
+                "localField": "placa",
+                "foreignField": "placa",
+                "as": "carro",
+            }},
+            {"$unwind": "$carro"},
+            {"$project": {
+                "_id": 0,
+                "codigo_locacao": 1,
+                "nome_cliente": "$cliente.nome",
+                "cpf": 1,
+                "placa": 1,
+                "modelo": "$carro.modelo",
+                "data_inicio_locacao": 1,
+                "data_previsao_locacao": 1,
+                "data_fim_locacao": 1,
+                "valor_total": 1,
+            }},
+            {"$sort": {"codigo_locacao": 1}},
+        ]
+        documentos = list(self.mongo.db["locacao"].aggregate(pipeline))
+        self.mongo.close()
+        self._exibir("RELATÓRIO GERAL - JUNÇÃO DE COLEÇÕES", documentos)
