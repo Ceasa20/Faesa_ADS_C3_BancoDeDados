@@ -19,7 +19,7 @@ dados da C2, durante a preparação e a migração inicial.
 Na raiz deste repositório:
 
 ```bash
-cd src
+cd LocadoraTrabalhoBancoDeDados-master/src
 python3.10 -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
@@ -41,13 +41,13 @@ sudo systemctl enable --now mongod
 Crie o arquivo local de credenciais MongoDB a partir do exemplo:
 
 ```bash
-cp src/conexion/passphrase/authentication.mongo.example \
-  src/conexion/passphrase/authentication.mongo
+cp -n LocadoraTrabalhoBancoDeDados-master/src/conexion/passphrase/authentication.mongo.example \
+  LocadoraTrabalhoBancoDeDados-master/src/conexion/passphrase/authentication.mongo
 ```
 
-Edite `authentication.mongo` com `usuario,senha` de um usuário que tenha
-permissão `readWrite` no banco `labdatabase`. A conexão usa `labdatabase`
-também como origem de autenticação. O arquivo real é ignorado pelo Git.
+Edite `authentication.mongo` com `usuario,senha` de um usuário cadastrado em
+`admin` com permissão `readWrite` no banco `labdatabase`. O comando de cópia
+preserva as credenciais quando o arquivo local já existe.
 
 ## Ordem de preparação e execução
 
@@ -57,15 +57,15 @@ Crie e configure o arquivo local Oracle somente se for criar ou migrar as
 tabelas da C2:
 
 ```bash
-cp src/conexion/passphrase/authentication.oracle.example \
-  src/conexion/passphrase/authentication.oracle
+cp -n LocadoraTrabalhoBancoDeDados-master/src/conexion/passphrase/authentication.oracle.example \
+  LocadoraTrabalhoBancoDeDados-master/src/conexion/passphrase/authentication.oracle
 ```
 
 Edite `authentication.oracle` para usar as credenciais Oracle da disciplina.
 Com o Oracle iniciado, execute:
 
 ```bash
-cd src
+cd LocadoraTrabalhoBancoDeDados-master/src
 source .venv/bin/activate
 python create_tables_and_records.py
 ```
@@ -80,7 +80,7 @@ Se as tabelas da C2 já existirem e tiverem dados, pule esta etapa.
 Com Oracle e MongoDB ativos, execute:
 
 ```bash
-cd src
+cd LocadoraTrabalhoBancoDeDados-master/src
 source .venv/bin/activate
 python create_collections.py
 ```
@@ -96,7 +96,7 @@ Depois da migração, a aplicação precisa somente do MongoDB; o Oracle pode se
 desligado:
 
 ```bash
-cd src
+cd LocadoraTrabalhoBancoDeDados-master/src
 source .venv/bin/activate
 python principal.py
 ```
@@ -110,6 +110,8 @@ python principal.py
 - Contagem de documentos exibida na tela inicial.
 
 ## Organização
+
+As pastas `src` e `sql` ficam dentro de `LocadoraTrabalhoBancoDeDados-master`.
 
 - `src/model`: entidades do sistema;
 - `src/controller`: operações CRUD;

@@ -12,14 +12,6 @@ ctrl_carro = Controller_Carro()
 ctrl_locacao = Controller_Locacao()
 
 
-def executar(acao):
-    """Executa uma ação do menu sem derrubar o programa se o MongoDB falhar."""
-    try:
-        acao()
-    except Exception as erro:
-        print(f"{config.RED}[!] Erro ao acessar o MongoDB: {erro}{config.RESET}")
-
-
 def reports(opcao_relatorio: str = "0"):
     acoes = {
         "1": relatorio.get_relatorio_carros,
@@ -29,7 +21,7 @@ def reports(opcao_relatorio: str = "0"):
     }
     acao = acoes.get(opcao_relatorio)
     if acao:
-        executar(acao)
+        acao()
 
 
 def inserir(opcao_inserir: str = "0"):
@@ -40,7 +32,7 @@ def inserir(opcao_inserir: str = "0"):
     }
     acao = acoes.get(opcao_inserir)
     if acao:
-        executar(acao)
+        acao()
 
 
 def atualizar(opcao_atualizar: str = "0"):
@@ -50,17 +42,7 @@ def atualizar(opcao_atualizar: str = "0"):
         "3": (relatorio.get_relatorio_locacao_por_carro, ctrl_locacao.atualizar_locacao),
     }
     for acao in acoes.get(opcao_atualizar, ()):
-        executar(acao)
-
-
-def desativar_ou_finalizar(opcao: str = "0"):
-    acoes = {
-        "1": (relatorio.get_relatorio_clientes, ctrl_cliente.desativar_cliente),
-        "2": (relatorio.get_relatorio_carros, ctrl_carro.desativar_carro),
-        "3": (relatorio.get_relatorio_locacao_por_carro, ctrl_locacao.finalizar_locacao),
-    }
-    for acao in acoes.get(opcao, ()):
-        executar(acao)
+        acao()
 
 
 def excluir_registro():
@@ -74,9 +56,26 @@ def excluir_registro():
         "Selecione a entidade que deseja excluir [0-3]: ",
         ("0", "1", "2", "3")
     )
-    if opcao != "0":
+    if opcao == "0":
+        return
+
+    while True:
         config.clear_console()
-        executar(acoes[opcao])
+        acoes[opcao]()
+        continuar = config.solicitar_opcao(
+            "Deseja excluir outro documento? [S/N]: ",
+            ("S", "N"),
+        )
+        if continuar != "S":
+            return
+
+        print(config.MENU_ENTIDADES)
+        opcao = config.solicitar_opcao(
+            "Selecione a entidade que deseja excluir [0-3]: ",
+            ("0", "1", "2", "3"),
+        )
+        if opcao == "0":
+            return
 
 
 def escolher_entidade(acao: str):
@@ -97,9 +96,6 @@ def escolher_entidade(acao: str):
             inserir(opcao)
         elif acao == "atualizar":
             atualizar(opcao)
-        elif acao == "desativar":
-            desativar_ou_finalizar(opcao)
-
         config.pausar()
         config.clear_console()
 
@@ -116,14 +112,14 @@ def run():
             )
             print(
                 "O menu será exibido mesmo assim. "
-                "Verifique se o MongoDB está em execução.\n"
+                "Verifique a conexão MongoDB.\n"
             )
 
         print(config.MENU_PRINCIPAL)
 
         opcao = config.solicitar_opcao(
-            "Escolha uma opção [0-5]: ",
-            ("0", "1", "2", "3", "4", "5")
+            "Escolha uma opção [0-4]: ",
+            ("0", "1", "2", "3", "4")
         )
 
         config.clear_console()
@@ -153,9 +149,6 @@ def run():
             escolher_entidade("atualizar")
 
         elif opcao == "4":
-            escolher_entidade("desativar")
-
-        elif opcao == "5":
             excluir_registro()
 
         elif opcao == "0":
