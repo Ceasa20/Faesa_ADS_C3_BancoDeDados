@@ -12,6 +12,14 @@ ctrl_carro = Controller_Carro()
 ctrl_locacao = Controller_Locacao()
 
 
+def executar(acao):
+    """Executa uma ação do menu sem derrubar o programa se o MongoDB falhar."""
+    try:
+        acao()
+    except Exception as erro:
+        print(f"{config.RED}[!] Erro ao acessar o MongoDB: {erro}{config.RESET}")
+
+
 def reports(opcao_relatorio: str = "0"):
     acoes = {
         "1": relatorio.get_relatorio_carros,
@@ -21,7 +29,7 @@ def reports(opcao_relatorio: str = "0"):
     }
     acao = acoes.get(opcao_relatorio)
     if acao:
-        acao()
+        executar(acao)
 
 
 def inserir(opcao_inserir: str = "0"):
@@ -32,7 +40,7 @@ def inserir(opcao_inserir: str = "0"):
     }
     acao = acoes.get(opcao_inserir)
     if acao:
-        acao()
+        executar(acao)
 
 
 def atualizar(opcao_atualizar: str = "0"):
@@ -42,7 +50,7 @@ def atualizar(opcao_atualizar: str = "0"):
         "3": (relatorio.get_relatorio_locacao_por_carro, ctrl_locacao.atualizar_locacao),
     }
     for acao in acoes.get(opcao_atualizar, ()):
-        acao()
+        executar(acao)
 
 
 def desativar_ou_finalizar(opcao: str = "0"):
@@ -52,7 +60,7 @@ def desativar_ou_finalizar(opcao: str = "0"):
         "3": (relatorio.get_relatorio_locacao_por_carro, ctrl_locacao.finalizar_locacao),
     }
     for acao in acoes.get(opcao, ()):
-        acao()
+        executar(acao)
 
 
 def excluir_registro():
@@ -68,7 +76,7 @@ def excluir_registro():
     )
     if opcao != "0":
         config.clear_console()
-        acoes[opcao]()
+        executar(acoes[opcao])
 
 
 def escolher_entidade(acao: str):
@@ -98,7 +106,7 @@ def escolher_entidade(acao: str):
 
 def run():
     while True:
-        # A tela de resumo depende do banco Oracle; se a conexão falhar, o menu ainda deve abrir.
+        # A tela de resumo depende do MongoDB; se a conexão falhar, o menu ainda deve abrir.
         try:
             print(SplashScreen().get_updated_screen())
         except Exception as erro:
@@ -108,7 +116,7 @@ def run():
             )
             print(
                 "O menu será exibido mesmo assim. "
-                "Verifique a conexão Oracle.\n"
+                "Verifique se o MongoDB está em execução.\n"
             )
 
         print(config.MENU_PRINCIPAL)
