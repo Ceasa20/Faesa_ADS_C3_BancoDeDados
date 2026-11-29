@@ -1,14 +1,10 @@
-from conexion.oracle_queries import OracleQueries
+from conexion.mongo_queries import MongoQueries
 from utils import config
 
 class SplashScreen:
 
     def __init__(self):
-        # Consultas de contagem de registros - inicio
-        self.qry_total_carros = config.QUERY_COUNT.format(tabela="carros")
-        self.qry_total_clientes = config.QUERY_COUNT.format(tabela="clientes")
-        self.qry_total_locacao = config.QUERY_COUNT.format(tabela="locacao")
-        # Consultas de contagem de registros - fim
+        self.mongo = MongoQueries()
 
         # Nome(s) do(s) criador(es)
         self.created_by = """Cesar Peixoto Silva - 25110729 
@@ -21,25 +17,22 @@ class SplashScreen:
         self.semestre = "2026/2"
 
     def get_total_carros(self):
-        # Cria uma nova conexão com o banco que permite alteração
-        oracle = OracleQueries()
-        oracle.connect()
-        # Retorna o total de registros computado pela query
-        return oracle.sqlToDataFrame(self.qry_total_carros)["total_carros"].values[0]
+        self.mongo.connect()
+        total = self.mongo.db["carros"].count_documents({})
+        self.mongo.close()
+        return total
 
     def get_total_clientes(self):
-        # Cria uma nova conexão com o banco que permite alteração
-        oracle = OracleQueries()
-        oracle.connect()
-        # Retorna o total de registros computado pela query
-        return oracle.sqlToDataFrame(self.qry_total_clientes)["total_clientes"].values[0]
+        self.mongo.connect()
+        total = self.mongo.db["clientes"].count_documents({})
+        self.mongo.close()
+        return total
 
     def get_total_locacao(self):
-        # Cria uma nova conexão com o banco que permite alteração
-        oracle = OracleQueries()
-        oracle.connect()
-        # Retorna o total de registros computado pela query
-        return oracle.sqlToDataFrame(self.qry_total_locacao)["total_locacao"].values[0]
+        self.mongo.connect()
+        total = self.mongo.db["locacao"].count_documents({})
+        self.mongo.close()
+        return total
 
 
     def get_updated_screen(self):
