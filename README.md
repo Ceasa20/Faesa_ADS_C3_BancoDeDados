@@ -1,45 +1,128 @@
-# Sistema de Gerenciamento de Locadora de Veículos — Python & MongoDB
+# Sistema de Locadora com CRUD no MongoDB
 
-Aplicação de linha de comando (CLI) desenvolvida em Python para o gerenciamento operacional de uma locadora de veículos, utilizando o **MongoDB** como banco de dados orientado a documentos por meio do driver oficial **PyMongo**. 
+Aplicação de console em Python para gerenciar clientes, carros e locações. O
+MongoDB é o banco usado pela aplicação. Oracle é usado somente como origem dos
+dados da C2, durante a preparação e a migração inicial.
 
-O projeto aplica arquitetura modular baseada em Orientação a Objetos (MVC adaptado) e implementa regras de integridade referencial na camada de aplicação, garantindo consistência entre as coleções relacionadas (`clientes`, `carros` e `locacoes`).
+## Requisitos
 
----
+- Linux;
+- Python 3.10;
+- MongoDB Server;
+- Oracle da disciplina e Oracle Instant Client, somente para criar ou migrar os
+  dados da C2;
+- credenciais Oracle e MongoDB configuradas localmente, se for executar a
+  migração.
 
-## Funcionalidades Principais
+## Instalação do ambiente Python
 
-* **Gestão de Entidades (CRUD Completo):** Cadastro, consulta, atualização e remoção de **Clientes**, **Carros** e **Locações**, com validação de chaves primárias (evitando duplicidade) e tipagem de entrada.
-* **Controle de Ciclo de Vida (Inativação Lógica vs. Exclusão Física):**
-  * **Opção 4 — Desativação / Finalização:** Permite inativar clientes e carros (alterando o status para inativo sem perda de histórico, bloqueando novas locações para esses registros) e registrar a devolução/finalização de locações em andamento.
-  * **Opção 5 — Exclusão Permanente com Integridade Referencial:** Lista os documentos com chave identificadora e campos descritivos, exige confirmação explícita e verifica dependências antes da remoção. Caso um cliente ou carro possua locações vinculadas, o sistema alerta o usuário e oferece a exclusão em cascata dos documentos dependentes; caso contrário, a operação é abortada para preservar a consistência referencial.
-* **Relatórios Analíticos (Aggregation Framework):**
-  * **Sumarização (`$group`):** Agrupamento de registros e cálculo de métricas consolidadas (ex.: total de locações e faturamento agrupados por veículo ou cliente).
-  * **Junção entre Coleções (`$lookup`):** Cruzamento de dados entre `locacoes`, `clientes` e `carros` para exibição de relatórios relacionais completos.
-* **Splash Screen Dinâmica:** Consulta em tempo real a contagem de documentos existentes em cada coleção no momento da inicialização.
+Na raiz deste repositório:
 
----
+```bash
+cd src
+python3.10 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+```
 
-## Stack Tecnológica
+O pacote `cx-Oracle` depende do Oracle Instant Client no Linux. Instale e
+configure a versão disponibilizada pela disciplina antes de usar os scripts
+Oracle.
 
-* **Linguagem:** Python 3.10+
-* **Banco de Dados:** MongoDB (NoSQL Orientado a Documentos)
-* **Driver Nativo:** PyMongo (`pymongo`)
-* **Gerenciador de Ambiente:** `uv` (Astral)
-* **Modelagem:** SQL Power Architect (Diagrama Relacional base)
+## Configuração do MongoDB
 
----
+Inicie o serviço MongoDB:
 
-## Arquitetura e Organização do Projeto
+```bash
+sudo systemctl enable --now mongod
+```
 
-```text
-├── diagrams/                  # Diagrama relacional da base de dados (PDF/PNG)
-├── src/
-│   ├── conexion/              # Módulo de conexão com o servidor MongoDB e credenciais
-│   ├── model/                 # Classes de domínio (Cliente, Carro, Locacao) com getters/setters e to_string()
-│   ├── controller/            # Regras de negócio, validações de integridade e operações CRUD no MongoDB
-│   ├── reports/               # Consultas analíticas utilizando Aggregation Pipelines ($group e$lookup)
-│   ├── utils/                 # Configurações de menus, constantes e geração da Splash Screen
-│   ├── create_collections.py  # Script de inicialização das coleções e carga/migração de documentos
-│   └── principal.py           # Ponto de entrada da aplicação e controle de fluxo dos menus
-├── requirements.txt           # Dependências do projeto
-└── README.md                  # Documentação técnica e guia de execução
+Crie o arquivo local de credenciais MongoDB a partir do exemplo:
+
+```bash
+cp src/conexion/passphrase/authentication.mongo.example \
+  src/conexion/passphrase/authentication.mongo
+```
+
+Edite `authentication.mongo` com `usuario,senha` de um usuário que tenha
+permissão `readWrite` no banco `labdatabase`. A conexão usa `labdatabase`
+também como origem de autenticação. O arquivo real é ignorado pelo Git.
+
+## Ordem de preparação e execução
+
+### 1. Criar e preencher as tabelas Oracle (somente se ainda não existirem)
+
+Crie e configure o arquivo local Oracle somente se for criar ou migrar as
+tabelas da C2:
+
+```bash
+cp src/conexion/passphrase/authentication.oracle.example \
+  src/conexion/passphrase/authentication.oracle
+```
+
+Edite `authentication.oracle` para usar as credenciais Oracle da disciplina.
+Com o Oracle iniciado, execute:
+
+```bash
+cd src
+source .venv/bin/activate
+python create_tables_and_records.py
+```
+
+Esse script usa os arquivos de criação e carga em `../sql`. Execute-o apenas
+quando o esquema Oracle ainda não tiver sido criado e carregado.
+
+Se as tabelas da C2 já existirem e tiverem dados, pule esta etapa.
+
+### 2. Migrar os dados Oracle para as coleções MongoDB
+
+Com Oracle e MongoDB ativos, execute:
+
+```bash
+cd src
+source .venv/bin/activate
+python create_collections.py
+```
+
+O script cria as coleções `clientes`, `carros` e `locacao`, cria índices para
+as chaves e importa os registros Oracle. A migração atualiza documentos pelas
+chaves principais e pode ser executada novamente sem duplicar esses registros.
+Ela não apaga documentos existentes.
+
+### 3. Usar a aplicação
+
+Depois da migração, a aplicação precisa somente do MongoDB; o Oracle pode ser
+desligado:
+
+```bash
+cd src
+source .venv/bin/activate
+python principal.py
+```
+
+## Funcionalidades
+
+- Relatórios MongoDB com `$group` e `$lookup`;
+- Inserção, atualização e remoção de clientes, carros e locações;
+- Confirmação de remoção de registros relacionados e opção de continuar
+  removendo documentos;
+- Contagem de documentos exibida na tela inicial.
+
+## Organização
+
+- `src/model`: entidades do sistema;
+- `src/controller`: operações CRUD;
+- `src/conexion`: conexões Oracle de migração e MongoDB da aplicação;
+- `src/reports`: relatórios MongoDB;
+- `diagrams`: diagrama relacional;
+- `sql`: criação e carga Oracle da C2.
+
+## Integrantes
+
+- Cesar Peixoto Silva
+- Daniel Stieg Radaelle
+- Gabriel Malheiros de Castro
+- Lucas de Souza Barboza
+- Enzo Ceglias Coutinho
+- Arthur Nunes Berti Xavier

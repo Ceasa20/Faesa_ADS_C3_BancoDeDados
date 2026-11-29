@@ -2,10 +2,8 @@
 ###########################################################################
 # Essa classe auxilia na conexão com o Banco de Dados não relacional MongoDB
 #
-# Segue a mesma estrutura de OracleQueries: as credenciais ficam em
-# conexion/passphrase/authentication.mongo e o caminho é resolvido a partir
-# da localização deste módulo, para que funcione independente do diretório
-# de onde a aplicação for executada.
+# As credenciais ficam em conexion/passphrase/authentication.mongo e o caminho
+# é resolvido a partir deste módulo, independente do diretório de execução.
 ###########################################################################
 from pathlib import Path
 from urllib.parse import quote_plus
@@ -49,7 +47,7 @@ class MongoQueries:
         """
         return (
             f"mongodb://{quote_plus(self.user)}:{quote_plus(self.passwd)}"
-            f"@{self.host}:{self.port}/"
+            f"@{self.host}:{self.port}/?authSource=admin"
         )
 
     def connect(self):
